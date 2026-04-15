@@ -1,0 +1,19 @@
+# Dependencies
+code/node_modules/
+
+# Secrets
+code/.env
+
+# Python caches
+**/__pycache__/
+*.pyc
+
+# Generated experiment outputs
+code/results/*.csv
+
+# Local extraction scratch
+Docx/_extract/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
