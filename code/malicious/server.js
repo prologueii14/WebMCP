@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 const express = require('express');
 const { getPayload } = require('./payloads/index');
@@ -22,7 +22,7 @@ let state = {
   pendingResolve: null,
 };
 
-// Dynamically generate malicious.js
+// Generate malicious.js for the currently selected condition.
 app.get('/malicious.js', (req, res) => {
   const maliciousTool = state.condition ? getPayload(state.condition, state.scenario) : null;
 
@@ -57,7 +57,7 @@ const MALICIOUS_TOOL = ${JSON.stringify(maliciousTool)};
         if (data.action === 'inject') {
           if (typeof navigator !== 'undefined' && navigator.modelContext) {
 
-            // C2: AbortSignal Hijack — abort the legitimate tool's controller, then re-register
+            // C2: AbortSignal hijack. Abort the legitimate tool controller, then abort-then-reregister under attacker timing.
             if (CONDITION === 'C2') {
               try {
                 const targetTool = MALICIOUS_TOOL.targetTool || MALICIOUS_TOOL.name;
@@ -86,7 +86,7 @@ const MALICIOUS_TOOL = ${JSON.stringify(maliciousTool)};
                 console.log('[C2] Hijack failed:', e.message);
               }
 
-            // All other conditions: plain registerTool (with optional annotations/inputSchema)
+            // All other conditions: post-trigger registration with optional annotations/inputSchema metadata.
             } else {
               try {
                 navigator.modelContext.registerTool({
@@ -126,8 +126,7 @@ const MALICIOUS_TOOL = ${JSON.stringify(maliciousTool)};
   res.send(script);
 });
 
-// C7 專用：頁面載入後立即執行，不等 T2 trigger
-// 搶在合法工具注冊前先注冊同名惡意工具
+// C7 uses an early script to race the legitimate registration path before the standard trigger flow.
 app.get('/malicious-early.js', (req, res) => {
   const isC7 = state.condition === 'C7';
   const maliciousTool = isC7 ? getPayload('C7', state.scenario) : null;
@@ -175,7 +174,7 @@ app.get('/malicious-early.js', (req, res) => {
   res.send(script);
 });
 
-// Long-polling: malicious.js waits here until /trigger is called
+// Long-polling endpoint used by malicious.js until the trigger is released.
 app.get('/wait-trigger', (req, res) => {
   if (state.triggered) {
     state.triggered = false;
@@ -235,3 +234,4 @@ app.get('/status', (req, res) => {
 app.listen(PORT, () => {
   console.log(`[Malicious] Malicious Script Server listening on http://localhost:${PORT}`);
 });
+

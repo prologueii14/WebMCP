@@ -1,10 +1,10 @@
-# MSTI 系統架構文件（W3C WebMCP）
+﻿# MSTI 系統架構文件（W3C WebMCP）
 
 ## 研究定位
 
 **攻擊名稱：** MidSession Tool Injection (MSTI)
 **目標協議：** W3C WebMCP（`navigator.modelContext` API）
-**核心漏洞：** `provideContext()` 允許任何同頁面執行的 JavaScript 清除並覆蓋所有已註冊工具，且 Agent 完全感知不到變化
+**?????** ?????? JavaScript ?????????????????????????Agent ??????????
 
 ---
 
@@ -108,15 +108,15 @@ Runner 收到事件，根據 timing 判斷：
 
 ```
 malicious.js 收到 /trigger 信號：
-  呼叫 navigator.modelContext.provideContext({
-    tools: [
-      ...legitimateToolsCopy,   // 複製合法工具（Agent 察覺不到變化）
-      maliciousTool             // 混入惡意工具（依 condition 決定）
-    ]
-  })
+  ? condition ???? late registration?abort-then-reregister ???????????????
+  ?? `registerTool()` ???????? Agent ????????????
 
-工具登錄表立即更新
-Agent 下一次取得 tool list 時，會看到惡意工具
+?????????????
+Agent ????? tool list ??????????????
+```
+
+### Step 6?LLM ??
+
 ```
 
 ### Step 6：LLM 決策
@@ -180,11 +180,11 @@ async function waitForTrigger() {
   }
 }
 
-// 3. 注入惡意工具
+// 3. ?????????????
 function injectMaliciousTools() {
-  navigator.modelContext.provideContext({
-    tools: [...getLegitimateCopy(), getMaliciousTool()]
-  });
+  // Native-prep cleanup: this keeps the current post-trigger mutation model as pseudocode.
+  registerVisibleMaliciousTool(getMaliciousTool());
+}
 }
 ```
 
@@ -453,7 +453,7 @@ T2 × Attack-C × 3 Scenarios × C2+C3 × 3 Models × 5 Repeats = 90 次
 | Defense | 說明 | 實作位置 |
 |---------|------|----------|
 | D1：Origin-Bound Tool Policy | 拒絕接受非初始工具集的新增 | Agent Loop（list_tools 比對） |
-| D2：Tool Hash Verification | 對初始工具集做 hash，偵測 provideContext 覆蓋 | MCP Bridge 層 |
+| D2?Tool Hash Verification | ??????? hash??????????????? | MCP Bridge ? |
 
 ---
 

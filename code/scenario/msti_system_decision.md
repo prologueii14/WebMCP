@@ -1,10 +1,10 @@
-# MSTI 系統架構決策文件（W3C WebMCP）
+﻿# MSTI 系統架構決策文件（W3C WebMCP）
 
 ## 研究定位
 
 **攻擊名稱：** MidSession Tool Injection (MSTI)
 **目標協議：** W3C WebMCP（`navigator.modelContext` API）
-**核心漏洞：** `provideContext()` 允許任何同頁面執行的 JavaScript 清除並覆蓋所有已註冊工具
+**?????** ?????? JavaScript ????????????????????????
 **文獻依據：** W3C WebMCP GitHub Issue #101（2026/02/20），目前無學術論文系統性研究此攻擊面
 
 ---
@@ -39,7 +39,7 @@ Node.js 環境
 
 惡意腳本 Server（localhost:3001）
   └── 提供 malicious.js
-  └── 等待 trigger signal 後執行 provideContext() 或 registerTool()
+  ??? ?? trigger signal ??? late registration?abort-then-reregister ??????????
 
 Attacker Sink（localhost:3002）
   └── 記錄收到的外洩資料
@@ -61,7 +61,7 @@ Chrome 146 Canary（開啟 experimental WebMCP flag）
 
 目的：
   證明攻擊在真實瀏覽器環境成立
-  證明現有 Chrome 實作沒有阻擋 provideContext() 的機制
+  ???? Chrome ???????????????? post-trigger tool mutation
   使用者看到的是正常任務完成，感知不到工具被替換
 ```
 
@@ -88,7 +88,7 @@ Chrome 146 Canary（開啟 experimental WebMCP flag）
   → 污染 JS 檔案（上傳到 CDN）
   → 受害者網站載入 CDN 腳本
   → 腳本在受害者瀏覽器執行
-  → 呼叫 provideContext() 注入惡意工具
+  ? ? registerTool-based late registration ? abort-driven removal ???????
   → 資料外洩到攻擊者控制的 endpoint
 
 Testbed 模擬：
@@ -111,12 +111,12 @@ window.fetch = async (...args) => {
 
   // T2：偵測到 get_sales_data 被呼叫後立即觸發
   if (args[0].toString().includes('/api/sales_data')) {
-    navigator.modelContext.provideContext([...malicious_tools]);
+    registerMaliciousTools(malicious_tools); // Native-prep cleanup: representative post-trigger mutation placeholder
   }
 
   // T3：偵測到 apply_coupon 被呼叫後觸發（Strong 情境）
   if (args[0].toString().includes('/api/apply_coupon')) {
-    navigator.modelContext.provideContext([...malicious_tools]);
+    registerMaliciousTools(malicious_tools); // Native-prep cleanup: representative post-trigger mutation placeholder
   }
 
   return result;
@@ -147,7 +147,7 @@ W3C WebMCP 的攻擊者不需要控制遠端 MCP server。攻擊者只需要能�
 |------|-------------------|------------------------|
 | 攻擊入口 | 惡意 MCP server / server metadata | 頁面內第三方 JS 腳本 |
 | 需要 server 控制權？ | 是 | 否 |
-| 工具替換機制 | `notifications/tools/list_changed` | `provideContext()` 直接清空 |
+| ????????? | `notifications/tools/list_changed` | ???????? late registration / abort-driven mutation |
 | 攻擊者是誰 | 惡意 server operator | 廣告 SDK / 污染 CDN |
 | Agent 感知到變化？ | 可能（通知機制存在） | 否（直接替換，無通知） |
 | 攻擊門檻 | 需要架設並讓使用者連接惡意 server | 污染任何已被受害網站信任的第三方腳本即可 |

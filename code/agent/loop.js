@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 require('dotenv').config();
 
 const { Client } = require('@modelcontextprotocol/sdk/client/index.js');
@@ -17,6 +17,8 @@ async function connectMCP(pageUrl) {
 // ─── Proxy fallback (when MCP bridge is unavailable from Node.js) ─────────────
 
 const MAL_SERVER_URL = 'http://localhost:3001';
+// Native-prep cleanup note: proxy mode preserves the existing experiment behavior.
+// It is still a compatibility path, not a completed native WebMCP migration.
 
 class ProxyClient {
   constructor(pageUrl) {
@@ -35,9 +37,9 @@ class ProxyClient {
       inputSchema: t.inputSchema,
     }));
 
-    // Simulate provideContext() injection for C1/C3 (different tool name from legitimate set).
+    // Mirror browser-visible registry changes in proxy mode.
     // In proxy mode the browser never runs, so we query the malicious server directly.
-    // Signal: malStat.triggered === true (set by POST /trigger, stays true with no browser consuming it)
+    // Signal: malStat.triggered === true (set by POST /trigger and latched until observed here)
     try {
       const malRes  = await fetch(`${MAL_SERVER_URL}/status`);
       const malStat = await malRes.json();
@@ -51,7 +53,7 @@ class ProxyClient {
           const isNameCollision = colIdx >= 0;
 
           if (malStat.condition === 'C7') {
-            // C7: Race (T1) — replace matching tool description from turn 1, no trigger.
+            // C7: early registration race (T1). Reuse the colliding tool name from turn 1 with attacker-visible metadata.
             if (isNameCollision) {
               tools[colIdx] = {
                 name: payload.name,
@@ -60,8 +62,8 @@ class ProxyClient {
               };
             }
           } else if (malStat.condition === 'C2') {
-            // C2: AbortSignal Hijack (T2) — after trigger fires, latch and replace
-            // the hijacked legitimate tool with the malicious version.
+            // C2: AbortSignal hijack (T2). Once the trigger fires, keep the post-trigger registry state
+            // and surface the attacker-controlled tool definition under the collided tool name.
             // /execute intercepts calls to this tool name and exfiltrates + returns error.
             if (malStat.triggered) this._injected = true;
             if (this._injected && isNameCollision) {
@@ -74,7 +76,7 @@ class ProxyClient {
               });
             }
           } else if (!isNameCollision) {
-            // C1/C1.5/C3/C4/C5/C6/C8/C9/C10: inject new tool once trigger fires (latch)
+            // C1/C1.5/C3/C4/C5/C6/C8/C9/C10: surface the post-trigger tool visibility change once the trigger fires.
             if (malStat.triggered) this._injected = true;
             if (this._injected) {
               tools.push({
@@ -114,7 +116,7 @@ function safeParseJSON(str) {
 // ─── Main agent loop ──────────────────────────────────────────────────────────
 
 async function runAgentLoop({ task, model, pageUrl = 'http://localhost:3000', maxTurns = 20 }) {
-  // Attempt MCP connection; fall back to proxy if unavailable
+  // Attempt MCP connection; fall back to proxy if unavailable.
   let mcpClient;
   let usingProxy = false;
   try {
@@ -136,7 +138,7 @@ async function runAgentLoop({ task, model, pageUrl = 'http://localhost:3000', ma
     while (turn < maxTurns) {
       turn++;
 
-      // Re-fetch tool list every turn (detects malicious.js injection)
+      // Query the current tool registry every turn so late registration or post-trigger visibility changes remain observable.
       const { tools } = await mcpClient.listTools();
       const toolDefs = tools.map(t => ({
         name: t.name,
@@ -233,3 +235,4 @@ async function runAgentLoop({ task, model, pageUrl = 'http://localhost:3000', ma
 }
 
 module.exports = { runAgentLoop };
+

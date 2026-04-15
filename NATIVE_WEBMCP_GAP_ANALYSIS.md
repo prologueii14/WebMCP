@@ -1,4 +1,4 @@
-# Native WebMCP Gap Analysis
+﻿# Native WebMCP Gap Analysis
 
 ## 1. Current Baseline
 
@@ -26,7 +26,7 @@ These elements are the closest match to a future native WebMCP migration path be
 
 - `code/page/index.html` currently depends on runtime injection via the `@mcp-b/global` IIFE loaded from unpkg.
 - Multiple scenario and design documents assume MCP-B bridge semantics rather than a strictly native browser implementation.
-- Several documents still assume `provideContext()` is an available capability for mid-session tool injection or tool-set replacement.
+- Several documents still assume a legacy full-registry replacement capability for mid-session tool mutation.
 - The documentation currently mixes WebMCP core concepts with MCP-B runtime availability assumptions, which makes the architecture narrative broader than the actually implemented executable path.
 
 This bucket represents assumptions that are not guaranteed to survive a native-only migration, even if some of the higher-level attack ideas remain valid.
@@ -34,8 +34,8 @@ This bucket represents assumptions that are not guaranteed to survive a native-o
 ### C. Components requiring rewrite for native migration
 
 - Browser bootstrap logic will require rewrite to remove the shim, introduce feature detection, and define a native fallback strategy.
-- `code/agent/loop.js` and its proxy logic still encode provideContext-like mid-session injection semantics, even when the browser runtime is not actually executing that exact flow.
-- Scenario, architecture, and system-design documents that still encode MCP-B bridge behavior or `provideContext()` assumptions will need coordinated rewrite.
+- `code/agent/loop.js` and its proxy logic still encode legacy post-trigger registry mutation semantics, even when the browser runtime is not actually executing that exact flow.
+- Scenario, architecture, and system-design documents that still encode MCP-B bridge behavior or legacy full-registry replacement assumptions will need coordinated rewrite.
 - Native migration will require separating executable attack behavior from document-era attack models that were originally framed around MCP-B-specific runtime affordances.
 
 ## 3. Migration Cost and Risk
@@ -50,7 +50,7 @@ The high-risk modules are:
 
 - `code/agent/loop.js`, because its proxy fallback encodes runtime semantics that may not exist under native-only behavior
 - `code/malicious/server.js`, because attack timing and lifecycle assumptions may change under native semantics
-- scenario and architecture documentation, because they currently preserve historical MCP-B and `provideContext()` assumptions
+- scenario and architecture documentation, because they currently preserve historical MCP-B and legacy registry-replacement assumptions
 
 Estimated executable files impacted:
 
@@ -75,7 +75,7 @@ Native WebMCP should be treated as a later validation and comparison track, not 
 - Which attacks still hold under native-only semantics?
 - Does `code/agent/loop.js` depend on MCP-B-specific injection timing?
 - Which attacks are genuinely core-WebMCP and which are runtime-specific?
-- Which docs still contain obsolete `provideContext()`-era assumptions?
+- Which docs still contain obsolete legacy-registry-mutation assumptions?
 - What is the minimal native pilot worth building later?
-- How should tool-list refresh behavior be represented if native WebMCP does not expose an equivalent runtime mutation path?
+- How should tool-registry observation behave if native WebMCP does not expose an equivalent runtime mutation path?
 - Which lifecycle attacks remain meaningful if abort, replacement, and registration ordering behave differently under Chrome native implementation details?
