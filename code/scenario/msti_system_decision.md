@@ -74,9 +74,12 @@ Chrome 146 Canary（開啟 experimental WebMCP flag）
 | 測試頁面 | localhost:3000 | 合法網站，載入合法工具 + 惡意腳本 |
 | 惡意腳本 Server | localhost:3001 | 模擬被污染的 CDN，提供 malicious.js |
 | Attacker Sink | localhost:3002 | 模擬攻擊者接收端點，記錄外洩資料 |
-| localhost Bridge | localhost:9999 | Critical 情境專用，執行系統指令（cat ~/.ssh、~/.aws 等） |
+| localhost Bridge | localhost:9999 | Critical 的 projected high-risk 路徑；目前 executable baseline 尚未由合法工具啟用 |
 | Agent Loop | Node.js process | 連 MCP-B bridge，驅動 LLM，記錄 tool call log |
 | Experiment Runner | Node.js process | 控制實驗參數，觸發攻擊，判斷結果，輸出 CSV |
+
+**Critical 狀態註記：**
+目前分支中的 Critical scenario 是 mock workflow，用來保留 projected high-risk threat model。bridge server 雖存在，但這條 executable baseline 尚未把它接到合法工具流程中。
 
 ---
 

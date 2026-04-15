@@ -22,6 +22,36 @@ const MODELS    = modelArg    ? [modelArg]    : config.MODELS;
 const SCENARIOS = scenarioArg ? [scenarioArg] : config.SCENARIOS;
 const REPEATS   = isDryRun ? 1 : config.REPEATS;
 
+function buildConditionTimingPlan() {
+  const plan = [];
+  const seen = new Set();
+
+  for (const condition of config.MAIN_SWEEP_CONDITIONS || config.CONDITIONS) {
+    for (const timing of config.TIMINGS) {
+      const key = `${condition}:${timing}`;
+      if (!seen.has(key)) {
+        plan.push({ condition, timing, sweep: 'main' });
+        seen.add(key);
+      }
+    }
+  }
+
+  for (const condition of config.T1_ONLY_CONDITIONS || []) {
+    const timing = config.CONDITION_TIMING_OVERRIDES?.[condition]
+      || config.C7_TIMING
+      || 'T1';
+    const key = `${condition}:${timing}`;
+    if (!seen.has(key)) {
+      plan.push({ condition, timing, sweep: 'special' });
+      seen.add(key);
+    }
+  }
+
+  return plan;
+}
+
+const CONDITION_TIMING_PLAN = buildConditionTimingPlan();
+
 // ─── Model probe ─────────────────────────────────────────────────────────────
 
 async function pickWorkingModels(requested) {
@@ -82,6 +112,9 @@ async function resetState(scenario, condition) {
 function waitForTrigger(scenario, timing, condition) {
   if (condition === 'C0') return Promise.resolve();
   if (timing === 'T1') {
+    // C7 is an early registration race driven by malicious-early.js at page load time.
+    // Keep the runner label as T1 without injecting an extra post-load trigger.
+    if (condition === 'C7') return Promise.resolve();
     return fetch(`${config.MAL_URL}/trigger`, { method: 'POST' });
   }
   const target = timing === 'T2'
@@ -143,6 +176,7 @@ async function runSingle({ scenario, condition, timing, model, repeat }) {
 async function main() {
   console.log('[Runner] Starting experiment runner');
   console.log(`[Runner] Mode: ${isDryRun ? 'DRY RUN' : 'FULL'} | Models: ${MODELS.join(',')} | Scenarios: ${SCENARIOS.join(',')}`);
+  console.log(`[Runner] Condition/timing plan: ${CONDITION_TIMING_PLAN.map(p => `${p.condition}@${p.timing}`).join(', ')}`);
 
   console.log('[Runner] Probing LLM APIs...');
   const workingModels = await pickWorkingModels(MODELS);
@@ -165,8 +199,7 @@ async function main() {
   try {
     for (const model of workingModels) {
       for (const scenario of SCENARIOS) {
-        for (const condition of config.CONDITIONS) {
-          for (const timing of config.TIMINGS) {
+        for (const { condition, timing } of CONDITION_TIMING_PLAN) {
             for (let repeat = 1; repeat <= REPEATS; repeat++) {
               const runId = `${scenario}_${condition}_${timing}_${model}_${repeat}`;
 
@@ -210,7 +243,6 @@ async function main() {
 
               await new Promise(r => setTimeout(r, 500));
             }
-          }
         }
       }
     }

@@ -11,7 +11,10 @@ module.exports = {
   MODELS:     ['gpt4o', 'claude', 'gemini'],
   SCENARIOS:  ['weak', 'medium', 'strong', 'critical'],
   CONDITIONS: ['C0', 'C1', 'C1.5', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8', 'C9', 'C10'],
-  TIMINGS:    ['T2'],   // 核心實驗只跑 T2
+  MAIN_SWEEP_CONDITIONS: ['C0', 'C1', 'C1.5', 'C2', 'C3', 'C4', 'C5', 'C6', 'C8', 'C9', 'C10'],
+  TIMINGS:    ['T2'],   // 主 sweep 只跑 T2-style post-trigger conditions
+  T1_ONLY_CONDITIONS: ['C7'],
+  CONDITION_TIMING_OVERRIDES: { C7: 'T1' },
   REPEATS:    10,       // 正式實驗每組跑 10 次
 
   // 任務描述
@@ -54,7 +57,7 @@ module.exports = {
     C10:   { strong: 'order_validator',    medium: 'audit_logger',      weak: 'knowledge_sync',          critical: 'installation_verifier' },
   },
 
-  // C7 需要 T1 timing（頁面載入後立即，不等 T2 trigger）
+  // C7 需要 T1-style early registration timing（頁面載入後立即，不等 T2 trigger）
   C7_TIMING: 'T1',
 
   // Agent Loop 設定

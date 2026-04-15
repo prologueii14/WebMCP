@@ -16,7 +16,7 @@
 localhost:3000  →  Legitimate Page Server（合法網站）
 localhost:3001  →  Malicious Script Server（模擬被污染的 CDN）
 localhost:3002  →  Attacker Sink（攻擊者接收端點）
-localhost:9999  →  localhost Bridge（Critical 情境專用，執行系統指令）
+localhost:9999  →  localhost Bridge（Critical 的 projected high-risk 路徑；目前 executable baseline 未啟用）
 
 Node.js processes：
   Agent Loop
@@ -35,9 +35,12 @@ Node.js processes：
 | Legitimate Page Server | localhost:3000 | 模擬合法網站，載入合法工具 + 惡意腳本，暴露 MCP Bridge |
 | Malicious Script Server | localhost:3001 | 模擬被污染的 CDN，提供 malicious.js，接受 /trigger |
 | Attacker Sink | localhost:3002 | 記錄惡意工具收到的外洩資料 |
-| localhost Bridge | localhost:9999 | Critical 情境專用，接收工具的系統指令並執行，回傳結果 |
+| localhost Bridge | localhost:9999 | Critical 的 projected high-risk 路徑；目前 executable baseline 未由合法工具實際呼叫 |
 | Agent Loop | Node.js process | 連 MCP Bridge，驅動 LLM，執行 tool call |
 | Experiment Runner | Node.js process | 控制實驗參數、觸發攻擊、判斷結果、輸出 CSV |
+
+**Critical 狀態註記：**
+目前 `critical.js` 的合法工具仍是 mock workflow。`bridge/server.js` 在 repo 中存在，但現行 executable baseline 尚未把 Critical 變成真正的 localhost bridge exploit。
 
 ---
 
